@@ -1,0 +1,10 @@
+{
+  "name": "crud-http-server",
+  "version": "1.0.0",
+  "description": "Experiment 5: GET, POST, PUT, and DELETE routes using pure Node.js http module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "ISC"
+}

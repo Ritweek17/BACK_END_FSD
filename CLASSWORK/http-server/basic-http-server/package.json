@@ -8,9 +8,9 @@
   "license": "ISC",
   "author": "Ritweek",
   "type": "commonjs",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node server.js"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

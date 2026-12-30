@@ -1,6 +1,11 @@
 # Dependencies
 node_modules/
 
+# Build outputs
+dist/
+dist-ssr/
+build/
+
 # Environment variables
 .env
 .env.*

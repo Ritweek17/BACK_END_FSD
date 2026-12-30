@@ -1,0 +1,13 @@
+{
+  "name": "studentdb-crud",
+  "version": "1.0.0",
+  "description": "Experiments 7 & 8: MongoDB studentDB.students creation and CRUD operations",
+  "main": "studentdb_crud.js",
+  "scripts": {
+    "start": "node studentdb_crud.js"
+  },
+  "dependencies": {
+    "mongodb": "^7.9.1"
+  },
+  "license": "ISC"
+}

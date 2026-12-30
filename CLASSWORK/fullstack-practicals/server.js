@@ -9,12 +9,13 @@ const cors = require("cors");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
+const HOST = process.env.HOST ? process.env.HOST.trim() : "";
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/college";
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
 
-// Enable CORS for the React frontend (localhost and 127.0.0.1 on Vite port 5173)
+// Enable CORS for the React frontend (supports comma-separated CLIENT_ORIGIN values for deployment)
 const allowedOrigins = new Set([
-  CLIENT_ORIGIN,
+  ...CLIENT_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean),
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ]);
@@ -228,26 +229,49 @@ function listenOnHost(host) {
 
 /**
  * Connect to MongoDB first, then start the Express server on port 5000.
+ * When HOST is set (e.g., HOST=0.0.0.0 in Docker/Render), bind to that interface directly.
+ * Otherwise, bind loopback (127.0.0.1 + ::1) so macOS AirPlay on *:5000 does not intercept localhost.
  * Exits with a non-zero code if MongoDB connection fails.
  */
 async function startServer() {
   try {
     await mongoose.connect(MONGO_URI);
-    console.log("Connected to MongoDB (college database)");
+    console.log("Connected to MongoDB");
 
-    // Bind IPv4 loopback (127.0.0.1) so localhost/127.0.0.1 works even when macOS AirPlay uses *:5000
-    await listenOnHost("127.0.0.1");
+    const servers = [];
+    if (HOST) {
+      servers.push(await listenOnHost(HOST));
+      console.log(`Server is running on http://${HOST}:${PORT}`);
+    } else {
+      // Bind IPv4 loopback (127.0.0.1) so localhost/127.0.0.1 works even when macOS AirPlay uses *:5000
+      servers.push(await listenOnHost("127.0.0.1"));
 
-    // Also bind IPv6 loopback (::1) so http://localhost:5000 works on macOS without hitting AirPlay
-    try {
-      await listenOnHost("::1");
-    } catch (ipv6Err) {
-      if (ipv6Err.code !== "EAFNOSUPPORT" && ipv6Err.code !== "EADDRNOTAVAIL") {
-        console.warn("IPv6 loopback (::1) listener skipped:", ipv6Err.message);
+      // Also bind IPv6 loopback (::1) so http://localhost:5000 works on macOS without hitting AirPlay
+      try {
+        servers.push(await listenOnHost("::1"));
+      } catch (ipv6Err) {
+        if (ipv6Err.code !== "EAFNOSUPPORT" && ipv6Err.code !== "EADDRNOTAVAIL") {
+          console.warn("IPv6 loopback (::1) listener skipped:", ipv6Err.message);
+        }
       }
+
+      console.log(`Server is running on http://localhost:${PORT} (and http://127.0.0.1:${PORT})`);
     }
 
-    console.log(`Server is running on http://localhost:${PORT} (and http://127.0.0.1:${PORT})`);
+    // Graceful shutdown for Docker / cloud platforms
+    const shutdown = async (signal) => {
+      console.log(`\nReceived ${signal}. Closing server and MongoDB connection...`);
+      await Promise.all(
+        servers.map(
+          (srv) => new Promise((resolve) => srv.close(() => resolve()))
+        )
+      );
+      await mongoose.connection.close();
+      process.exit(0);
+    };
+
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
+    process.once("SIGINT", () => shutdown("SIGINT"));
   } catch (err) {
     console.error("Startup failed:", err.message);
     process.exit(1);

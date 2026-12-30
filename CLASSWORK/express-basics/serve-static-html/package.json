@@ -1,0 +1,13 @@
+{
+  "name": "serve-static-html",
+  "version": "1.0.0",
+  "description": "Experiment 6: Express server serving separate HTML files using fs module",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
